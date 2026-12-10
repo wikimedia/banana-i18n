@@ -280,13 +280,7 @@ class BananaEmitter {
     /** @type {Object} */
     const attributes = nodes.shift()
     let contents = nodes
-    let attrStr = ''
-    for (const attrName in attributes) {
-      // A single-quoted value can contain a double quote.
-      // Escape it, because the value goes into double quotes.
-      const attrValue = attributes[attrName].replace(/"/g, '&quot;')
-      attrStr += ` ${attrName}="${attrValue}"`
-    }
+    const attrStr = formatHtmlAttributes(attributes)
 
     if (!Array.isArray(contents)) {
       contents = [contents]
@@ -296,6 +290,39 @@ class BananaEmitter {
 
     return `<${tagName}${attrStr}>${contentsStr}</${tagName}>`
   }
+
+  /**
+   * Handles an (already-validated) HTML void element, e.g. <br>.
+   * A void element has no contents and no end tag.
+   *
+   * @param {Array} nodes Tag name and attributes of the element
+   * @return {string}
+   */
+  htmlvoidelement (nodes) {
+    const tagName = nodes[0]
+    /** @type {Object} */
+    const attributes = nodes[1]
+    const attrStr = formatHtmlAttributes(attributes)
+
+    return `<${tagName}${attrStr}>`
+  }
+}
+
+/**
+ * Converts an attribute mapping to an HTML attribute string.
+ *
+ * @param {Object} attributes Object mapping attribute name to attribute value
+ * @return {string} Attributes, each with a leading space, e.g. ' id="a" class="b"'
+ */
+function formatHtmlAttributes (attributes) {
+  let attrStr = ''
+  for (const attrName in attributes) {
+    // A single-quoted value can contain a double quote.
+    // Escape it, because the value goes into double quotes.
+    const attrValue = attributes[attrName].replace(/"/g, '&quot;')
+    attrStr += ` ${attrName}="${attrValue}"`
+  }
+  return attrStr
 }
 
 /**
