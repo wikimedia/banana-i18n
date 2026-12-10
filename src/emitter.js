@@ -293,25 +293,6 @@ class BananaEmitter {
 
     return `<${tagName}${attrStr}>${contentsStr}</${tagName}>`
   }
-
-  /**
-   * Handles an (already-validated) HTML void element, e.g. <br>.
-   * A void element has no contents and no end tag.
-   *
-   * @param {Array} nodes Tag name and attributes of the element
-   * @return {string}
-   */
-  htmlvoidelement (nodes) {
-    const tagName = nodes[0]
-    /** @type {Object} */
-    const attributes = nodes[1]
-    let attrStr = ''
-    for (const attrName in attributes) {
-      attrStr += ` ${attrName}="${attributes[attrName]}"`
-    }
-
-    return `<${tagName}${attrStr}>`
-  }
 }
 
 /**

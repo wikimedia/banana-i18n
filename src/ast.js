@@ -352,8 +352,8 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
    */
   function isAllowedHtml (startTagName, endTagName, attributes, settings = {
     // Whitelist for allowed HTML elements in wikitext.
-    // The void elements br, hr and wbr have no end tag. See voidHtmlElements.
-    allowedHtmlElements: ['br', 'hr', 'wbr', 'b', 'bdi', 'del', 'i', 'ins', 'u', 'font', 'big', 'small', 'sub',
+    // Self-closing tags are not currently supported.
+    allowedHtmlElements: ['b', 'bdi', 'del', 'i', 'ins', 'u', 'font', 'big', 'small', 'sub',
       'sup', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'cite', 'code', 'em', 's', 'strike', 'strong',
       'tt', 'var', 'div', 'center', 'blockquote', 'ol', 'ul', 'dl', 'table', 'caption', 'pre',
       'ruby', 'rb', 'rp', 'rt', 'rtc', 'p', 'span', 'abbr', 'dfn', 'kbd', 'samp', 'data', 'time',
@@ -420,19 +420,6 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     return true
   }
 
-  // Void elements have no contents and no end tag, e.g. <br>, <br/> or <br />.
-  const voidHtmlElements = ['br', 'hr', 'wbr']
-
-  // Escapes HTML markup, to show it as text.
-  function escapeHtml (unsafeContent) {
-    return unsafeContent
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;')
-  }
-
   function doubleQuotedHtmlAttributeValue () {
     const htmlDoubleQuoteAttributeValue = makeRegexParser(/^[^"]*/)
 
@@ -488,8 +475,7 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     const startOpenTagPos = pos
 
     const openHtmlStartTag = makeStringParser('<')
-    // Allow whitespace before the slash of a self-closing tag, e.g. <br />.
-    const optionalForwardSlash = makeRegexParser(/^\s*\/?/)
+    const optionalForwardSlash = makeRegexParser(/^\/?/)
     const closeHtmlTag = makeRegexParser(/^\s*>/)
 
     const parsedOpenTagResult = sequence([
@@ -506,16 +492,6 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
 
     const endOpenTagPos = pos
     const startTagName = parsedOpenTagResult[1]
-    const wrappedAttributes = parsedOpenTagResult[2]
-    const attributes = wrappedAttributes.slice(1)
-
-    if (voidHtmlElements.indexOf(startTagName.toLowerCase()) !== -1) {
-      // A void element has no end tag. Do not parse contents.
-      if (isAllowedHtml(startTagName, startTagName, attributes)) {
-        return ['HTMLVOIDELEMENT', startTagName, wrappedAttributes]
-      }
-      return escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))
-    }
 
     const parsedHtmlContents = nOrMore(0, expression)()
 
@@ -529,13 +505,15 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     ])
 
     if (parsedCloseTagResult === null) {
-      // Closing tag failed. Return the escaped start tag and contents.
-      return ['CONCAT', escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))]
+      // Closing tag failed. Return the start tag and contents.
+      return ['CONCAT', message.slice(startOpenTagPos, endOpenTagPos)]
         .concat(parsedHtmlContents)
     }
 
     const endCloseTagPos = pos
     const endTagName = parsedCloseTagResult[1]
+    const wrappedAttributes = parsedOpenTagResult[2]
+    const attributes = wrappedAttributes.slice(1)
     if (isAllowedHtml(startTagName, endTagName, attributes)) {
       result = ['HTMLELEMENT', startTagName, wrappedAttributes]
         .concat(parsedHtmlContents)
@@ -552,8 +530,14 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
       // parsed HTML link.
       //
       // Concatenate everything from the tag, flattening the contents.
-      result = ['CONCAT', escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))]
-        .concat(parsedHtmlContents, escapeHtml(message.slice(startCloseTagPos, endCloseTagPos)))
+      const escapeHTML = (unsafeContent) => unsafeContent
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;')
+      result = ['CONCAT', escapeHTML(message.slice(startOpenTagPos, endOpenTagPos))]
+        .concat(parsedHtmlContents, escapeHTML(message.slice(startCloseTagPos, endCloseTagPos)))
     }
 
     return result
