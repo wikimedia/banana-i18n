@@ -885,6 +885,58 @@ describe('Banana', function () {
     )
   })
 
+  it('should parse void html elements', () => {
+    const banana = new Banana('en')
+    banana.load({
+      'msg-br': 'Line one<br>line two',
+      'msg-br-self-closing': 'Line one<br/>line two',
+      'msg-br-self-closing-space': 'Line one<br />line two',
+      'msg-br-placeholder': 'Format $1<br />Omit $2 for recent data.',
+      'msg-br-in-element': '<b>bold<br />text</b>',
+      'msg-hr-wbr': 'a<hr class="sep" />b<wbr>c',
+      'msg-br-uppercase': 'a<BR />b',
+      'msg-br-bad-attribute': 'a<br onclick="alert()" />b'
+    }, 'en')
+    assert.strictEqual(banana.i18n('msg-br'), 'Line one<br>line two')
+    assert.strictEqual(banana.i18n('msg-br-self-closing'), 'Line one<br>line two')
+    assert.strictEqual(
+      banana.i18n('msg-br-self-closing-space'),
+      'Line one<br>line two',
+      'Whitespace before the slash of a self-closing tag is allowed'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-br-placeholder', 'YYYY-MM-DD', 'end'),
+      'Format YYYY-MM-DD<br>Omit end for recent data.'
+    )
+    assert.strictEqual(banana.i18n('msg-br-in-element'), '<b>bold<br>text</b>')
+    assert.strictEqual(banana.i18n('msg-hr-wbr'), 'a<hr class="sep">b<wbr>c')
+    assert.strictEqual(banana.i18n('msg-br-uppercase'), 'a<BR>b')
+    assert.strictEqual(
+      banana.i18n('msg-br-bad-attribute'),
+      'a&lt;br onclick=&quot;alert()&quot; /&gt;b',
+      'Void element with a disallowed attribute is escaped'
+    )
+  })
+
+  it('should escape html start tags without an end tag', () => {
+    const banana = new Banana('en')
+    banana.load({
+      'msg-unclosed-script': 'a<script>alert()',
+      'msg-unclosed-allowed': 'a <b>bold',
+      'msg-unclosed-self-closing': 'a<img src="x" onerror="alert()"/>b'
+    }, 'en')
+    assert.strictEqual(
+      banana.i18n('msg-unclosed-script'),
+      'a&lt;script&gt;alert()',
+      'Start tag without an end tag is escaped'
+    )
+    assert.strictEqual(banana.i18n('msg-unclosed-allowed'), 'a &lt;b&gt;bold')
+    assert.strictEqual(
+      banana.i18n('msg-unclosed-self-closing'),
+      'a&lt;img src=&quot;x&quot; onerror=&quot;alert()&quot;/&gt;b'
+    )
+  })
+
   for (const langCode in grammarTests) {
     grammarTest(langCode, grammarTests[langCode])
   }
