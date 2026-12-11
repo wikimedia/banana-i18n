@@ -420,6 +420,16 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     return true
   }
 
+  // Escapes HTML markup, to show it as text.
+  function escapeHtml (unsafeContent) {
+    return unsafeContent
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;')
+  }
+
   function doubleQuotedHtmlAttributeValue () {
     const htmlDoubleQuoteAttributeValue = makeRegexParser(/^[^"]*/)
 
@@ -505,8 +515,9 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     ])
 
     if (parsedCloseTagResult === null) {
-      // Closing tag failed. Return the start tag and contents.
-      return ['CONCAT', message.slice(startOpenTagPos, endOpenTagPos)]
+      // Closing tag failed. Return the escaped start tag and contents.
+      // Do not return the raw start tag: isAllowedHtml did not check it.
+      return ['CONCAT', escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))]
         .concat(parsedHtmlContents)
     }
 
@@ -530,14 +541,8 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
       // parsed HTML link.
       //
       // Concatenate everything from the tag, flattening the contents.
-      const escapeHTML = (unsafeContent) => unsafeContent
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;')
-      result = ['CONCAT', escapeHTML(message.slice(startOpenTagPos, endOpenTagPos))]
-        .concat(parsedHtmlContents, escapeHTML(message.slice(startCloseTagPos, endCloseTagPos)))
+      result = ['CONCAT', escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))]
+        .concat(parsedHtmlContents, escapeHtml(message.slice(startCloseTagPos, endCloseTagPos)))
     }
 
     return result

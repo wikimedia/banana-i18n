@@ -841,6 +841,10 @@ describe('Banana', function () {
       'msg-for-html-sanitize-script-and-external-link': '<script>alert( "script-and-external-link test" );</script> [http://example.com <i>Foo</i> bar]',
       'msg-for-html-sanitize-script-as-link': '[http://example.com <script>alert( "link-script test" );</script>]',
       'msg-for-html-sanitize-attribute-quotes': '<i id="double">Double</i> <i id=\'single\'>Single</i> <i style="font-family:&quot;Arial&quot;">Styled</i>',
+      'msg-for-html-sanitize-attribute-injection': '<b title=\'" onclick="alert()\'>x</b>',
+      'msg-for-html-sanitize-unclosed-img': 'Hello <img src="x" onerror="alert()">',
+      'msg-for-html-sanitize-unclosed-script': 'a<script>alert()',
+      'msg-for-html-sanitize-unclosed-allowed': 'a <b>bold',
       'msg-for-html-sanitize-special-content': '<a href="example.com">/></a>',
       'msg-for-html-sanitize-placeholder-with-extra': '<span>$1%</span> of apples are good'
     }, 'en')
@@ -873,6 +877,26 @@ describe('Banana', function () {
       banana.i18n('msg-for-html-sanitize-attribute-quotes'),
       '<i id="double">Double</i> <i id="single">Single</i> <i style="font-family:&quot;Arial&quot;">Styled</i>',
       'Attributes with double quotes are preserved as such. Attributes with single quotes are normalized to double. Escaped attributes are parsed correctly'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-attribute-injection'),
+      '<b title="&quot; onclick=&quot;alert()">x</b>',
+      'Double quotes in single-quoted attribute values are escaped, so they cannot add attributes'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-img'),
+      'Hello &lt;img src=&quot;x&quot; onerror=&quot;alert()&quot;&gt;',
+      'Start tag without an end tag is escaped'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-script'),
+      'a&lt;script&gt;alert()',
+      'Disallowed start tag without an end tag is escaped'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-allowed'),
+      'a &lt;b&gt;bold',
+      'Allowed start tag without an end tag is escaped'
     )
     assert.strictEqual(
       banana.i18n('msg-for-html-sanitize-special-content'),

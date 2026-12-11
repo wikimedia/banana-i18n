@@ -282,8 +282,11 @@ class BananaEmitter {
     let contents = nodes
     let attrStr = ''
     for (const attrName in attributes) {
-      attrStr += ` ${attrName}="${attributes[attrName]}"`
-    };
+      // A single-quoted value can contain a double quote.
+      // Escape it, because the value goes into double quotes.
+      const attrValue = attributes[attrName].replace(/"/g, '&quot;')
+      attrStr += ` ${attrName}="${attrValue}"`
+    }
 
     if (!Array.isArray(contents)) {
       contents = [contents]
