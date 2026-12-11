@@ -526,7 +526,8 @@ describe('Banana', function () {
   })
 
   it('should parse formatnum', () => {
-    const locale = 'ar'
+    // CLDR 42 and later use Latin digits for "ar". "ar-EG" keeps Arabic-Indic digits.
+    const locale = 'ar-EG'
     const banana = new Banana(locale)
     if (!isNodeVersionAbove12()) { return }
 
@@ -545,7 +546,7 @@ describe('Banana', function () {
       description: 'formatnum test for English, decimal separator'
     },
     {
-      lang: 'ar',
+      lang: 'ar-EG',
       number: 987654321.654321,
       result: '٩٨٧٬٦٥٤٬٣٢١٫٦٥٤',
       description: 'formatnum test for Arabic, with decimal separator'
@@ -558,7 +559,7 @@ describe('Banana', function () {
       description: 'formatnum test for Arabic, with decimal separator, reverse'
     },
     {
-      lang: 'ar',
+      lang: 'ar-EG',
       number: -12.89,
       result: '؜-١٢٫٨٩',
       description: 'formatnum test for Arabic, negative number'
