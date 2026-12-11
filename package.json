@@ -1,6 +1,6 @@
 {
   "name": "banana-i18n",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "description": "Banana Internationalization library",
   "main": "dist/cjs/banana-i18n.cjs",
   "module": "dist/esm/banana-i18n.js",
