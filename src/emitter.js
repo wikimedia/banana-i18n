@@ -282,11 +282,8 @@ class BananaEmitter {
     let contents = nodes
     let attrStr = ''
     for (const attrName in attributes) {
-      // A single-quoted value can contain a double quote.
-      // Escape it, because the value goes into double quotes.
-      const attrValue = attributes[attrName].replace(/"/g, '&quot;')
-      attrStr += ` ${attrName}="${attrValue}"`
-    }
+      attrStr += ` ${attrName}="${attributes[attrName]}"`
+    };
 
     if (!Array.isArray(contents)) {
       contents = [contents]
@@ -295,6 +292,25 @@ class BananaEmitter {
     const contentsStr = contents.join('')
 
     return `<${tagName}${attrStr}>${contentsStr}</${tagName}>`
+  }
+
+  /**
+   * Handles an (already-validated) HTML void element, e.g. <br>.
+   * A void element has no contents and no end tag.
+   *
+   * @param {Array} nodes Tag name and attributes of the element
+   * @return {string}
+   */
+  htmlvoidelement (nodes) {
+    const tagName = nodes[0]
+    /** @type {Object} */
+    const attributes = nodes[1]
+    let attrStr = ''
+    for (const attrName in attributes) {
+      attrStr += ` ${attrName}="${attributes[attrName]}"`
+    }
+
+    return `<${tagName}${attrStr}>`
   }
 }
 
