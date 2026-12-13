@@ -280,10 +280,7 @@ class BananaEmitter {
     /** @type {Object} */
     const attributes = nodes.shift()
     let contents = nodes
-    let attrStr = ''
-    for (const attrName in attributes) {
-      attrStr += ` ${attrName}="${attributes[attrName]}"`
-    };
+    const attrStr = formatHtmlAttributes(attributes)
 
     if (!Array.isArray(contents)) {
       contents = [contents]
@@ -305,13 +302,27 @@ class BananaEmitter {
     const tagName = nodes[0]
     /** @type {Object} */
     const attributes = nodes[1]
-    let attrStr = ''
-    for (const attrName in attributes) {
-      attrStr += ` ${attrName}="${attributes[attrName]}"`
-    }
+    const attrStr = formatHtmlAttributes(attributes)
 
     return `<${tagName}${attrStr}>`
   }
+}
+
+/**
+ * Converts an attribute mapping to an HTML attribute string.
+ *
+ * @param {Object} attributes Object mapping attribute name to attribute value
+ * @return {string} Attributes, each with a leading space, e.g. ' id="a" class="b"'
+ */
+function formatHtmlAttributes (attributes) {
+  let attrStr = ''
+  for (const attrName in attributes) {
+    // A single-quoted value can contain a double quote.
+    // Escape it, because the value goes into double quotes.
+    const attrValue = attributes[attrName].replace(/"/g, '&quot;')
+    attrStr += ` ${attrName}="${attrValue}"`
+  }
+  return attrStr
 }
 
 /**

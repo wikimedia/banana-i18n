@@ -530,6 +530,7 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
 
     if (parsedCloseTagResult === null) {
       // Closing tag failed. Return the escaped start tag and contents.
+      // Do not return the raw start tag: isAllowedHtml did not check it.
       return ['CONCAT', escapeHtml(message.slice(startOpenTagPos, endOpenTagPos))]
         .concat(parsedHtmlContents)
     }

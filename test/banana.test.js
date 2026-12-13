@@ -526,7 +526,8 @@ describe('Banana', function () {
   })
 
   it('should parse formatnum', () => {
-    const locale = 'ar'
+    // CLDR 42 and later use Latin digits for "ar". "ar-EG" keeps Arabic-Indic digits.
+    const locale = 'ar-EG'
     const banana = new Banana(locale)
     if (!isNodeVersionAbove12()) { return }
 
@@ -545,7 +546,7 @@ describe('Banana', function () {
       description: 'formatnum test for English, decimal separator'
     },
     {
-      lang: 'ar',
+      lang: 'ar-EG',
       number: 987654321.654321,
       result: '٩٨٧٬٦٥٤٬٣٢١٫٦٥٤',
       description: 'formatnum test for Arabic, with decimal separator'
@@ -558,7 +559,7 @@ describe('Banana', function () {
       description: 'formatnum test for Arabic, with decimal separator, reverse'
     },
     {
-      lang: 'ar',
+      lang: 'ar-EG',
       number: -12.89,
       result: '؜-١٢٫٨٩',
       description: 'formatnum test for Arabic, negative number'
@@ -840,6 +841,10 @@ describe('Banana', function () {
       'msg-for-html-sanitize-script-and-external-link': '<script>alert( "script-and-external-link test" );</script> [http://example.com <i>Foo</i> bar]',
       'msg-for-html-sanitize-script-as-link': '[http://example.com <script>alert( "link-script test" );</script>]',
       'msg-for-html-sanitize-attribute-quotes': '<i id="double">Double</i> <i id=\'single\'>Single</i> <i style="font-family:&quot;Arial&quot;">Styled</i>',
+      'msg-for-html-sanitize-attribute-injection': '<b title=\'" onclick="alert()\'>x</b>',
+      'msg-for-html-sanitize-unclosed-img': 'Hello <img src="x" onerror="alert()">',
+      'msg-for-html-sanitize-unclosed-script': 'a<script>alert()',
+      'msg-for-html-sanitize-unclosed-allowed': 'a <b>bold',
       'msg-for-html-sanitize-special-content': '<a href="example.com">/></a>',
       'msg-for-html-sanitize-placeholder-with-extra': '<span>$1%</span> of apples are good'
     }, 'en')
@@ -874,6 +879,26 @@ describe('Banana', function () {
       'Attributes with double quotes are preserved as such. Attributes with single quotes are normalized to double. Escaped attributes are parsed correctly'
     )
     assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-attribute-injection'),
+      '<b title="&quot; onclick=&quot;alert()">x</b>',
+      'Double quotes in single-quoted attribute values are escaped, so they cannot add attributes'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-img'),
+      'Hello &lt;img src=&quot;x&quot; onerror=&quot;alert()&quot;&gt;',
+      'Start tag without an end tag is escaped'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-script'),
+      'a&lt;script&gt;alert()',
+      'Disallowed start tag without an end tag is escaped'
+    )
+    assert.strictEqual(
+      banana.i18n('msg-for-html-sanitize-unclosed-allowed'),
+      'a &lt;b&gt;bold',
+      'Allowed start tag without an end tag is escaped'
+    )
+    assert.strictEqual(
       banana.i18n('msg-for-html-sanitize-special-content'),
       '&lt;a href=&quot;example.com&quot;&gt;/>&lt;/a&gt;',
       'HTML reserved characters like / and > can appear in the content inside tags. They should not be treated with any HTML related meaning.'
@@ -895,7 +920,9 @@ describe('Banana', function () {
       'msg-br-in-element': '<b>bold<br />text</b>',
       'msg-hr-wbr': 'a<hr class="sep" />b<wbr>c',
       'msg-br-uppercase': 'a<BR />b',
-      'msg-br-bad-attribute': 'a<br onclick="alert()" />b'
+      'msg-br-bad-attribute': 'a<br onclick="alert()" />b',
+      'msg-br-attribute-injection': 'a<br title=\'" onclick="alert()\' />b',
+      'msg-non-void-self-closing': 'a<img src="x" onerror="alert()"/>b'
     }, 'en')
     assert.strictEqual(banana.i18n('msg-br'), 'Line one<br>line two')
     assert.strictEqual(banana.i18n('msg-br-self-closing'), 'Line one<br>line two')
@@ -916,24 +943,15 @@ describe('Banana', function () {
       'a&lt;br onclick=&quot;alert()&quot; /&gt;b',
       'Void element with a disallowed attribute is escaped'
     )
-  })
-
-  it('should escape html start tags without an end tag', () => {
-    const banana = new Banana('en')
-    banana.load({
-      'msg-unclosed-script': 'a<script>alert()',
-      'msg-unclosed-allowed': 'a <b>bold',
-      'msg-unclosed-self-closing': 'a<img src="x" onerror="alert()"/>b'
-    }, 'en')
     assert.strictEqual(
-      banana.i18n('msg-unclosed-script'),
-      'a&lt;script&gt;alert()',
-      'Start tag without an end tag is escaped'
+      banana.i18n('msg-br-attribute-injection'),
+      'a<br title="&quot; onclick=&quot;alert()">b',
+      'Double quotes in single-quoted attribute values of void elements are escaped'
     )
-    assert.strictEqual(banana.i18n('msg-unclosed-allowed'), 'a &lt;b&gt;bold')
     assert.strictEqual(
-      banana.i18n('msg-unclosed-self-closing'),
-      'a&lt;img src=&quot;x&quot; onerror=&quot;alert()&quot;/&gt;b'
+      banana.i18n('msg-non-void-self-closing'),
+      'a&lt;img src=&quot;x&quot; onerror=&quot;alert()&quot;/&gt;b',
+      'Self-closing syntax does not make an element void'
     )
   })
 
