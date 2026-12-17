@@ -955,6 +955,24 @@ describe('Banana', function () {
     )
   })
 
+  it('should parse end tags of void html elements as HTML5 does', () => {
+    const banana = new Banana('en')
+    banana.load({
+      'msg-br-end-tag': '<br></br>',
+      'msg-br-end-tag-uppercase': 'a<br>b</BR>c',
+      'msg-br-end-tag-in-element': '<b>a</br>b</b>',
+      'msg-br-end-tag-space': 'a</br >b',
+      'msg-hr-end-tag': '<hr>text</hr>',
+      'msg-wbr-end-tag': 'a<wbr>b</wbr>c'
+    }, 'en')
+    assert.strictEqual(banana.i18n('msg-br-end-tag'), '<br><br>', '</br> is treated as <br>')
+    assert.strictEqual(banana.i18n('msg-br-end-tag-uppercase'), 'a<br>b<BR>c')
+    assert.strictEqual(banana.i18n('msg-br-end-tag-in-element'), '<b>a<br>b</b>')
+    assert.strictEqual(banana.i18n('msg-br-end-tag-space'), 'a<br>b')
+    assert.strictEqual(banana.i18n('msg-hr-end-tag'), '<hr>text', '</hr> is ignored')
+    assert.strictEqual(banana.i18n('msg-wbr-end-tag'), 'a<wbr>bc', '</wbr> is ignored')
+  })
+
   for (const langCode in grammarTests) {
     grammarTest(langCode, grammarTests[langCode])
   }

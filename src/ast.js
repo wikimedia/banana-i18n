@@ -560,6 +560,35 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     return result
   }
 
+  // Parse an end tag of a void element, e.g. </br>. A void element has no
+  // end tag, so html() does not consume it. Follow the HTML5 parsing rules,
+  // as MediaWiki does: change </br> to <br>, and ignore </hr> and </wbr>.
+  function voidHtmlEndTag () {
+    const startEndTagPos = pos
+    const parsedEndTagResult = sequence([
+      makeStringParser('</'),
+      asciiAlphabetLiteral,
+      makeRegexParser(/^\s*>/)
+    ])
+
+    if (parsedEndTagResult === null) {
+      return null
+    }
+
+    const tagName = parsedEndTagResult[1]
+    const lowerCaseTagName = tagName.toLowerCase()
+    if (lowerCaseTagName === 'br') {
+      return ['HTMLVOIDELEMENT', tagName, ['HTMLATTRIBUTES']]
+    }
+    if (voidHtmlElements.indexOf(lowerCaseTagName) !== -1) {
+      return ''
+    }
+
+    // Not a void element. Go back to the start of the tag.
+    pos = startEndTagPos
+    return null
+  }
+
   const nonWhitespaceExpression = choice([
     template,
     replacement,
@@ -574,6 +603,7 @@ export default function BananaMessage (message, { wikilinks = false } = {}) {
     wikilink,
     extlink,
     html,
+    voidHtmlEndTag,
     literal
   ])
 
